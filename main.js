@@ -40,7 +40,33 @@ function createWindow() {
   win.setMenuBarVisibility(false);
 }
 
-app.whenReady().then(createWindow);
+app.whenReady().then(() => {
+  createWindow();
+
+  const template = [
+    {
+      label: "File",
+      submenu: [
+        {
+          label: "Cancel Terminal",
+          accelerator: "CmdOrCtrl+C",
+          click: () => {
+            win.webContents.send("menu-cancel");
+          }
+        },
+        {
+          label: "Quit",
+          accelerator: "CmdOrCtrl+Q",
+          click: () => app.quit()
+        }
+      ]
+    }
+  ];
+
+  const menu = Menu.buildFromTemplate(template);
+  Menu.setApplicationMenu(menu);
+});
+
 
 app.commandLine.appendSwitch('disable-gpu');
 
@@ -71,3 +97,4 @@ ipcMain.handle("run-command", async (_, cmd) => {
     p.on("error", reject);
   });
 });
+

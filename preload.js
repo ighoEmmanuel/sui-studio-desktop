@@ -7,3 +7,6 @@ contextBridge.exposeInMainWorld("api", {
 });
 
 
+contextBridge.exposeInMainWorld("electronAPI", {
+  onMenuCancel: (cb) => ipcRenderer.on("menu-cancel", cb)
+});

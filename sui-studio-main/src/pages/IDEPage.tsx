@@ -10,7 +10,6 @@ import StatusBar from '../components/ide/StatusBar';
 import Toolbar from '../components/ide/Toolbar';
 import BuildStatus from '../components/ide/BuildStatus';
 import ResizeHandle from '../components/ide/ResizeHandle';
-import { BackendWakeUp } from '../components/BackendWakeUp';
 import { useIDEStore } from '../store/ideStore';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import { useResizable } from '../hooks/useResizable';
@@ -19,7 +18,6 @@ const IDEPage: React.FC = () => {
   const { leftPanelOpen, rightPanelOpen, bottomPanelOpen, toggleLeftPanel, toggleBottomPanel, toggleRightPanel, setRightPanelType, addTab } = useIDEStore();
   const [buildStatus, setBuildStatus] = useState<'idle' | 'building' | 'success' | 'error'>('idle');
   const [buildMessage, setBuildMessage] = useState('');
-  const [backendReady, setBackendReady] = useState(false);
 
   // Enable keyboard shortcuts
   useKeyboardShortcuts();
@@ -125,9 +123,6 @@ const IDEPage: React.FC = () => {
 
   return (
     <>
-      {/* Backend Wake-Up Screen */}
-      {!backendReady && <BackendWakeUp onReady={() => setBackendReady(true)} />}
-
       <div className="h-screen flex flex-col bg-walrus-dark-950 text-gray-300 overflow-hidden">
         {/* Menu Bar */}
         <MenuBar />
