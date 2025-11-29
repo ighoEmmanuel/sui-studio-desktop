@@ -1,0 +1,47 @@
+{
+  "name": "new-sui-studio",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:ui": "vitest --ui"
+  },
+  "dependencies": {
+    "@monaco-editor/react": "^4.7.0",
+    "@mysten/dapp-kit": "^0.19.9",
+    "@mysten/sui.js": "^0.54.1",
+    "@react-oauth/google": "^0.12.2",
+    "@tanstack/react-query": "^5.90.10",
+    "@types/peerjs": "^0.0.30",
+    "@types/react-router-dom": "^5.3.3",
+    "framer-motion": "^12.23.24",
+    "jwt-decode": "^4.0.0",
+    "lucide-react": "^0.554.0",
+    "peerjs": "^1.5.5",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-router-dom": "^7.9.6",
+    "simple-peer": "^9.11.1",
+    "zustand": "^5.0.8"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.1.0",
+    "@testing-library/user-event": "^14.6.1",
+    "@types/node": "^22.14.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "@vitest/ui": "^1.6.1",
+    "autoprefixer": "^10.4.22",
+    "jsdom": "^23.2.0",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^4.1.17",
+    "typescript": "~5.8.2",
+    "vite": "^6.4.1",
+    "vitest": "^1.6.1"
+  }
+}

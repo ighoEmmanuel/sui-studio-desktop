@@ -1,0 +1,75 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-walrus-dark-950 text-gray-300 font-sans antialiased;
+    background: radial-gradient(circle at top center, #121212 0%, #050505 100%);
+  }
+
+  /* Custom Scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-walrus-dark-900;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-walrus-dark-600 rounded-full border-2 border-walrus-dark-900;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-walrus-dark-500;
+  }
+}
+
+@layer components {
+
+  /* Premium Glass Card */
+  .glass-card {
+    @apply bg-walrus-dark-800/50 backdrop-blur-md border border-white/5 shadow-glass;
+  }
+
+  .glass-card-hover {
+    @apply glass-card transition-all duration-300 hover:bg-walrus-dark-700/60 hover:border-walrus-cyan/20 hover:shadow-neon;
+  }
+
+  /* Gradient Text */
+  .gradient-text {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-walrus-cyan to-walrus-purple;
+  }
+
+  /* Modern Button */
+  .btn-primary {
+    @apply px-4 py-2 rounded-lg font-medium transition-all duration-200 flex items-center gap-2;
+    @apply bg-walrus-cyan/10 text-walrus-cyan border border-walrus-cyan/20;
+    @apply hover:bg-walrus-cyan/20 hover:border-walrus-cyan/50 hover:shadow-neon;
+  }
+
+  .btn-secondary {
+    @apply px-4 py-2 rounded-lg font-medium transition-all duration-200 flex items-center gap-2;
+    @apply bg-walrus-dark-700 text-gray-400 border border-white/5;
+    @apply hover:bg-walrus-dark-600 hover:text-white hover:border-white/10;
+  }
+
+  .btn-icon {
+    @apply p-2 rounded-lg text-gray-400 transition-all duration-200;
+    @apply hover:text-white hover:bg-white/5;
+  }
+
+  /* Input Fields */
+  .input-field {
+    @apply bg-walrus-dark-900 border border-walrus-dark-600 rounded-lg px-3 py-2 text-white outline-none transition-all;
+    @apply focus:border-walrus-cyan/50 focus:ring-1 focus:ring-walrus-cyan/50;
+  }
+}
+
+@layer utilities {
+  .text-shadow {
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+  }
+}
