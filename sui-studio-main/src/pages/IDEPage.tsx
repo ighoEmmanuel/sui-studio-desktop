@@ -61,9 +61,62 @@ const IDEPage: React.FC = () => {
       addTab(newTab);
     };
 
-    const handleSave = () => {
-      console.log('Save triggered');
-      // Implement save logic
+    const handleFileOpened = (e: any) => {
+      const { path, name, content } = e.detail;
+      const newTab = {
+        id: `tab-${Date.now()}`,
+        name,
+        path,
+        content,
+        language: name.endsWith('.move') ? 'move' : 'plaintext',
+        isDirty: false
+      };
+      addTab(newTab);
+    };
+
+    const handleFileCreated = (e: any) => {
+      const { name, path, content } = e.detail;
+      const newTab = {
+        id: `tab-${Date.now()}`,
+        name,
+        path,
+        content: content || '',
+        language: name.endsWith('.move') ? 'move' : 'plaintext',
+        isDirty: false
+      };
+      addTab(newTab);
+    };
+
+    const handleFolderOpened = (e: any) => {
+      const { path, files } = e.detail;
+      console.log('Folder opened event received:', { path, filesCount: files?.length });
+      console.log('Files structure:', files);
+      
+      // Update the file tree with the opened folder
+      useIDEStore.getState().setFiles(files);
+      
+      // Make sure left panel is open to show files
+      if (!leftPanelOpen) {
+        toggleLeftPanel();
+      }
+      
+      console.log('Files updated in store');
+    };
+
+    const handleSave = async () => {
+      const { tabs, activeTab } = useIDEStore.getState();
+      const currentTab = tabs.find(t => t.id === activeTab);
+      
+      if (currentTab && window.sui) {
+        try {
+          await window.sui.saveFile(currentTab.path, currentTab.content);
+          console.log('File saved:', currentTab.path);
+          // Mark tab as not dirty
+          useIDEStore.getState().updateTabContent(currentTab.id, currentTab.content);
+        } catch (error) {
+          console.error('Failed to save file:', error);
+        }
+      }
     };
 
     const handleFind = () => {
@@ -101,6 +154,9 @@ const IDEPage: React.FC = () => {
     };
 
     document.addEventListener('ide:newFile', handleNewFile);
+    document.addEventListener('ide:fileCreated', handleFileCreated as EventListener);
+    document.addEventListener('ide:fileOpened', handleFileOpened as EventListener);
+    document.addEventListener('ide:folderOpened', handleFolderOpened as EventListener);
     document.addEventListener('ide:save', handleSave);
     document.addEventListener('ide:openExtensions', handleOpenExtensions);
     document.addEventListener('ide:find', handleFind);
@@ -111,6 +167,9 @@ const IDEPage: React.FC = () => {
 
     return () => {
       document.removeEventListener('ide:newFile', handleNewFile);
+      document.removeEventListener('ide:fileCreated', handleFileCreated as EventListener);
+      document.removeEventListener('ide:fileOpened', handleFileOpened as EventListener);
+      document.removeEventListener('ide:folderOpened', handleFolderOpened as EventListener);
       document.removeEventListener('ide:save', handleSave);
       document.removeEventListener('ide:openExtensions', handleOpenExtensions);
       document.removeEventListener('ide:find', handleFind);

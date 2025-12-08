@@ -3,6 +3,7 @@ export interface FileNode {
   name: string;
   type: 'file' | 'folder';
   path: string;
+  fullPath?: string; // Absolute path on disk
   children?: FileNode[];
   content?: string;
   language?: string;

@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
-import { 
-  ChevronRight, ChevronDown, File, Folder, FolderOpen, 
+import {
+  ChevronRight, ChevronDown, File, Folder, FolderOpen,
   Plus, Trash2, Edit2, Download, Upload, MoreVertical,
   FilePlus, FolderPlus, X, Check
 } from 'lucide-react';
@@ -16,10 +16,10 @@ interface FileTreeItemProps {
   onCreateFolder: (parentNode: FileNode) => void;
 }
 
-const FileTreeItem: React.FC<FileTreeItemProps> = ({ 
-  node, 
-  level, 
-  onRename, 
+const FileTreeItem: React.FC<FileTreeItemProps> = ({
+  node,
+  level,
+  onRename,
   onDelete,
   onCreateFile,
   onCreateFolder
@@ -31,21 +31,35 @@ const FileTreeItem: React.FC<FileTreeItemProps> = ({
   const { addTab, setActiveTab, tabs } = useIDEStore();
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const handleClick = () => {
+  const handleClick = async () => {
     if (isRenaming) return;
-    
+
     if (node.type === 'folder') {
       setIsOpen(!isOpen);
     } else {
-      const existingTab = tabs.find(t => t.path === node.path);
+      const existingTab = tabs.find(t => t.path === (node.fullPath || node.path));
       if (existingTab) {
         setActiveTab(existingTab.id);
       } else {
+        let content = node.content || '';
+        
+        // Load file content from disk if fullPath exists
+        if (window.sui && node.fullPath) {
+          try {
+            const result = await window.sui.readFile(node.fullPath);
+            if (result.success) {
+              content = result.content;
+            }
+          } catch (error) {
+            console.error('Failed to read file:', error);
+          }
+        }
+        
         const newTab = {
           id: `tab-${Date.now()}`,
           name: node.name,
-          path: node.path,
-          content: node.content || '',
+          path: node.fullPath || node.path,
+          content,
           language: node.language || 'move',
           isDirty: false
         };
@@ -86,7 +100,7 @@ const FileTreeItem: React.FC<FileTreeItemProps> = ({
               <File size={16} />
             )}
           </span>
-          
+
           {isRenaming ? (
             <div className="flex items-center gap-1 flex-1" onClick={(e) => e.stopPropagation()}>
               <input
@@ -195,13 +209,13 @@ const FileTreeItem: React.FC<FileTreeItemProps> = ({
           </div>
         )}
       </div>
-      
+
       {node.type === 'folder' && isOpen && node.children && (
         <div>
           {node.children.map((child) => (
-            <FileTreeItem 
-              key={child.id} 
-              node={child} 
+            <FileTreeItem
+              key={child.id}
+              node={child}
               level={level + 1}
               onRename={onRename}
               onDelete={onDelete}
@@ -219,6 +233,11 @@ const FileExplorer: React.FC = () => {
   const { files, setFiles, addTab } = useIDEStore();
   const [showNewMenu, setShowNewMenu] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Debug: Log when files change
+  React.useEffect(() => {
+    console.log('FileExplorer: files updated', { count: files.length, files });
+  }, [files]);
 
   const generateId = () => `node-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
 
@@ -258,72 +277,115 @@ const FileExplorer: React.FC = () => {
     });
   };
 
-  const handleCreateFile = (parentNode?: FileNode) => {
-    const newFile: FileNode = {
-      id: generateId(),
-      name: 'untitled.move',
-      type: 'file',
-      path: parentNode ? `${parentNode.path}/untitled.move` : '/untitled.move',
-      content: '// New Move file\n',
-      language: 'move'
-    };
+  const handleCreateFile = async (parentNode?: FileNode) => {
+    const fileName = 'untitled.move';
+    const filePath = parentNode ? `${parentNode.fullPath || parentNode.path}/${fileName}` : fileName;
 
-    if (parentNode) {
-      const updatedFiles = updateNodeInTree(files, parentNode.id, (node) => ({
-        ...node,
-        children: [...(node.children || []), newFile]
-      }));
-      setFiles(updatedFiles);
-    } else {
-      setFiles([...files, newFile]);
-    }
+    try {
+      if (window.sui) {
+        const result = await window.sui.createFile(filePath);
+        
+        const newFile: FileNode = {
+          id: generateId(),
+          name: result.name || fileName,
+          type: 'file',
+          path: parentNode ? `${parentNode.path}/${result.name || fileName}` : `/${result.name || fileName}`,
+          fullPath: result.path,
+          content: result.content || '// New Move file\n',
+          language: 'move'
+        };
 
-    // Open the new file in editor
-    setTimeout(() => {
-      addTab({
-        id: `tab-${Date.now()}`,
-        name: newFile.name,
-        path: newFile.path,
-        content: newFile.content || '',
-        language: 'move',
-        isDirty: false
-      });
-    }, 100);
-  };
+        if (parentNode) {
+          const updatedFiles = updateNodeInTree(files, parentNode.id, (node) => ({
+            ...node,
+            children: [...(node.children || []), newFile]
+          }));
+          setFiles(updatedFiles);
+        } else {
+          setFiles([...files, newFile]);
+        }
 
-  const handleCreateFolder = (parentNode?: FileNode) => {
-    const newFolder: FileNode = {
-      id: generateId(),
-      name: 'new-folder',
-      type: 'folder',
-      path: parentNode ? `${parentNode.path}/new-folder` : '/new-folder',
-      children: []
-    };
-
-    if (parentNode) {
-      const updatedFiles = updateNodeInTree(files, parentNode.id, (node) => ({
-        ...node,
-        children: [...(node.children || []), newFolder]
-      }));
-      setFiles(updatedFiles);
-    } else {
-      setFiles([...files, newFolder]);
+        // Open the new file in editor
+        setTimeout(() => {
+          addTab({
+            id: `tab-${Date.now()}`,
+            name: newFile.name,
+            path: newFile.fullPath || newFile.path,
+            content: newFile.content || '',
+            language: 'move',
+            isDirty: false
+          });
+        }, 100);
+      }
+    } catch (error) {
+      console.error('Failed to create file:', error);
     }
   };
 
-  const handleRename = (node: FileNode, newName: string) => {
-    const updatedFiles = updateNodeInTree(files, node.id, (n) => ({
-      ...n,
-      name: newName,
-      path: n.path.replace(n.name, newName)
-    }));
-    setFiles(updatedFiles);
+  const handleCreateFolder = async (parentNode?: FileNode) => {
+    const folderName = 'new-folder';
+    const folderPath = parentNode ? `${parentNode.fullPath || parentNode.path}/${folderName}` : folderName;
+
+    try {
+      if (window.sui) {
+        const result = await window.sui.createFolder(folderPath);
+        
+        const newFolder: FileNode = {
+          id: generateId(),
+          name: folderName,
+          type: 'folder',
+          path: parentNode ? `${parentNode.path}/${folderName}` : `/${folderName}`,
+          fullPath: result.path,
+          children: []
+        };
+
+        if (parentNode) {
+          const updatedFiles = updateNodeInTree(files, parentNode.id, (node) => ({
+            ...node,
+            children: [...(node.children || []), newFolder]
+          }));
+          setFiles(updatedFiles);
+        } else {
+          setFiles([...files, newFolder]);
+        }
+      }
+    } catch (error) {
+      console.error('Failed to create folder:', error);
+    }
   };
 
-  const handleDelete = (node: FileNode) => {
+  const handleRename = async (node: FileNode, newName: string) => {
+    try {
+      if (window.sui && node.fullPath) {
+        const oldPath = node.fullPath;
+        const newPath = oldPath.replace(node.name, newName);
+        
+        await window.sui.renameFile(oldPath, newPath);
+        
+        const updatedFiles = updateNodeInTree(files, node.id, (n) => ({
+          ...n,
+          name: newName,
+          path: n.path.replace(n.name, newName),
+          fullPath: newPath
+        }));
+        setFiles(updatedFiles);
+      }
+    } catch (error) {
+      console.error('Failed to rename:', error);
+    }
+  };
+
+  const handleDelete = async (node: FileNode) => {
     if (confirm(`Are you sure you want to delete "${node.name}"?`)) {
-      const updatedFiles = deleteNodeFromTree(files, node.id);
-      setFiles(updatedFiles);
+      try {
+        if (window.sui && node.fullPath) {
+          await window.sui.deleteFile(node.fullPath);
+          const updatedFiles = deleteNodeFromTree(files, node.id);
+          setFiles(updatedFiles);
+        }
+      } catch (error) {
+        console.error('Failed to delete:', error);
+      }
     }
   };
 
@@ -343,7 +405,7 @@ const FileExplorer: React.FC = () => {
         language: file.name.endsWith('.move') ? 'move' : 'plaintext'
       };
       setFiles([...files, newFile]);
-      
+
       // Open the uploaded file
       addTab({
         id: `tab-${Date.now()}`,
@@ -355,7 +417,7 @@ const FileExplorer: React.FC = () => {
       });
     };
     reader.readAsText(file);
-    
+
     // Reset input
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
@@ -403,7 +465,7 @@ const FileExplorer: React.FC = () => {
               >
                 <Plus size={14} />
               </button>
-              
+
               {showNewMenu && (
                 <div className="absolute right-0 top-8 bg-dark-surface border border-sui-cyan/30 rounded-lg shadow-neon-lg py-1 z-50 min-w-[140px]">
                   <button
@@ -431,7 +493,7 @@ const FileExplorer: React.FC = () => {
             </div>
           </div>
         </div>
-        
+
         {/* Hidden file input */}
         <input
           ref={fileInputRef}
@@ -441,7 +503,7 @@ const FileExplorer: React.FC = () => {
           accept=".move,.toml,.json,.md,.txt"
         />
       </div>
-      
+
       <div className="py-2 px-1">
         {files.length === 0 ? (
           <div className="text-center py-8 px-4">
@@ -456,9 +518,9 @@ const FileExplorer: React.FC = () => {
           </div>
         ) : (
           files.map((node) => (
-            <FileTreeItem 
-              key={node.id} 
-              node={node} 
+            <FileTreeItem
+              key={node.id}
+              node={node}
               level={0}
               onRename={handleRename}
               onDelete={handleDelete}

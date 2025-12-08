@@ -7,6 +7,26 @@ contextBridge.exposeInMainWorld("api", {
 });
 
 
+
+
+
 contextBridge.exposeInMainWorld("electronAPI", {
-  onMenuCancel: (cb) => ipcRenderer.on("menu-cancel", cb)
+  minimize: () => ipcRenderer.send("window-minimize"),
+  maximize: () => ipcRenderer.send("window-maximize"),
+  close: () => ipcRenderer.send("window-close"),
 });
+
+
+contextBridge.exposeInMainWorld("sui", {
+  createFile: (name) => ipcRenderer.invoke("ide:createFile", name),
+  openFile: () => ipcRenderer.invoke("ide:openFile"),
+  openFolder: () => ipcRenderer.invoke("ide:openFolder"),
+  readFolder: (folderPath) => ipcRenderer.invoke("ide:readFolder", folderPath),
+  readFile: (filePath) => ipcRenderer.invoke("ide:readFile", filePath),
+  saveFile: (path, content) => ipcRenderer.invoke("ide:saveFile", { path, content }),
+  deleteFile: (path) => ipcRenderer.invoke("ide:delete", path),
+  renameFile: (oldPath, newPath) => ipcRenderer.invoke("ide:rename", { oldPath, newPath }),
+  createFolder: (path) => ipcRenderer.invoke("ide:createFolder", path),
+});
+
+console.log('Preload script loaded successfully. window.sui is available.');
